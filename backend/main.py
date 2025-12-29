@@ -1,0 +1,74 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, HttpUrl
+from typing import List, Dict
+from fetcher import ArticleFetcher
+from analyzer import TopicAnalyzer
+
+app = FastAPI()
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],  # Frontend URLs
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Initialize services
+fetcher = ArticleFetcher()
+analyzer = TopicAnalyzer()
+
+
+# Request and Response Models
+class AnalyzeRequest(BaseModel):
+    url: str
+
+
+class WordData(BaseModel):
+    word: str
+    weight: float
+
+
+class AnalyzeResponse(BaseModel):
+    words: List[WordData]
+    url: str
+    word_count: int
+
+
+@app.post("/analyze", response_model=AnalyzeResponse)
+async def analyze_article(request: AnalyzeRequest):
+    try:
+        # Fetch article content
+        text = fetcher.fetch_article(request.url)
+        
+        if not text:
+            raise HTTPException(
+                status_code=400,
+                detail="Could not fetch or extract text from the provided URL"
+            )
+        
+        # Analyze text and get keywords
+        words = analyzer.analyze(text, max_words=50)
+        
+        if not words:
+            raise HTTPException(
+                status_code=400,
+                detail="Could not extract meaningful keywords from the article"
+            )
+        
+        return AnalyzeResponse(
+            words=words,
+            url=request.url,
+            word_count=len(words)
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error processing article: {str(e)}"
+        )
+
