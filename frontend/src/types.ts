@@ -11,4 +11,5 @@ export interface AnalyzeResponse {
 
 export interface AnalyzeRequest {
     url: string;
+    max_words?: number;
 }

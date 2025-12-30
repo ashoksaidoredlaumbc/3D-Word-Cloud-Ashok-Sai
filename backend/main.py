@@ -24,6 +24,7 @@ analyzer = TopicAnalyzer()
 # Request and Response Models
 class AnalyzeRequest(BaseModel):
     url: str
+    max_words: int = 50
 
 
 class WordData(BaseModel):
@@ -50,7 +51,7 @@ async def analyze_article(request: AnalyzeRequest):
             )
         
         # Analyze text and get keywords
-        words = analyzer.analyze(text, max_words=50)
+        words = analyzer.analyze(text, max_words=request.max_words)
         
         if not words:
             raise HTTPException(
