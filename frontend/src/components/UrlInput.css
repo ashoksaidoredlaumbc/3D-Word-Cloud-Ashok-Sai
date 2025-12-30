@@ -9,6 +9,13 @@
     transition: all 0.3s ease;
 }
 
+/* In split layout, remove max-width and center margins */
+.app.split-layout .url-input-container {
+    max-width: none;
+    margin: 1;
+    height: fit-content;
+}
+
 .url-input-container.compact {
     padding: 0.75rem 1.5rem;
     margin: 0.5rem auto;
@@ -90,23 +97,45 @@ h1 {
     cursor: pointer;
 }
 
+/* Webkit (Chrome, Safari, Edge) - Track */
+.word-count-slider::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.3);
+}
+
 .word-count-slider::-webkit-slider-thumb {
     appearance: none;
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #38C68B;
+    background: #00E5FF;
     cursor: pointer;
     border: 2px solid #ffffff;
+    margin-top: -6px;
+}
+
+/* Firefox - Track */
+.word-count-slider::-moz-range-track {
+    height: 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.3);
 }
 
 .word-count-slider::-moz-range-thumb {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: #38C68B;
+    background: #00E5FF;
     cursor: pointer;
     border: 2px solid #ffffff;
+}
+
+/* Firefox - Progress (filled portion) */
+.word-count-slider::-moz-range-progress {
+    height: 6px;
+    border-radius: 5px;
+    background: #00E5FF;
 }
 
 .word-count-slider:disabled {

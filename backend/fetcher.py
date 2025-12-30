@@ -12,6 +12,10 @@ class ArticleFetcher:
         }
     
     def fetch_article(self, url: str) -> Optional[str]:
+        '''
+        Fetch the article content from the given URL
+        '''
+
         try:
             # Fetch the webpage
             response = requests.get(url, headers=self.headers, timeout=10)
@@ -40,6 +44,10 @@ class ArticleFetcher:
             return None
     
     def extract_text(self, soup: BeautifulSoup) -> str:
+        '''
+        Extract text from the article content.
+        '''
+
         # Try to find article content in common containers
         article_selectors = [
             'article',
@@ -75,6 +83,10 @@ class ArticleFetcher:
         return ' '.join(text_content)
     
     def clean_text(self, text: str) -> str:
+        '''
+        Clean the text by removing extra whitespace and special characters
+        '''
+
         # Remove extra whitespace
         text = re.sub(r'\s+', ' ', text)
         

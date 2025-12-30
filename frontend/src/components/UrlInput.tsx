@@ -1,46 +1,37 @@
-import { useState, type FormEvent, type ChangeEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import './UrlInput.css';
 
 interface UrlInputProps {
-    onAnalyze: (url: string, wordCount: number) => void;
+    onAnalyze: (url: string) => void;
     loading: boolean;
     compact?: boolean;
-    wordCount: number;
-    onWordCountChange: (count: number) => void;
 }
 
-const SAMPLE_ARTICLES = [
-    'https://www.bbc.com/news/technology',
-    'https://techcrunch.com/',
-    'https://www.theverge.com/',
+const sampleArticles = [
+    { title: 'Tech', url: 'https://www.theverge.com/2024/1/9/24030667/ces-2024-tech-ai-robots-cars' },
+    { title: 'Science', url: 'https://www.scientificamerican.com/article/what-is-spacetime-really-made-of/' },
+    { title: 'Business', url: 'https://www.forbes.com/sites/bernardmarr/2024/01/08/the-10-biggest-business-trends-for-2024/' },
 ];
 
-export const UrlInput = ({ onAnalyze, loading, compact = false, wordCount, onWordCountChange }: UrlInputProps) => {
+export const UrlInput = ({ onAnalyze, loading, compact = false }: UrlInputProps) => {
     const [url, setUrl] = useState('');
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
         if (url.trim()) {
-            onAnalyze(url.trim(), wordCount);
+            onAnalyze(url.trim());
         }
     };
 
     const handleSampleClick = (sampleUrl: string) => {
         setUrl(sampleUrl);
-        onAnalyze(sampleUrl, wordCount);
-    };
-
-    const handleWordCountChange = (e: ChangeEvent<HTMLInputElement>) => {
-        const value = parseInt(e.target.value);
-        if (!isNaN(value)) {
-            onWordCountChange(Math.min(Math.max(value, 10), 100));
-        }
+        onAnalyze(sampleUrl);
     };
 
     return (
         <div className={`url-input-container ${compact ? 'compact' : ''}`}>
             <h1>3D Word Cloud Analyzer</h1>
-            <p className="subtitle">Visualize article topics in 3D</p>
+            <p className="subtitle">Transform any article into an interactive 3D word cloud</p>
 
             <form onSubmit={handleSubmit} className="url-form">
                 <input
@@ -48,53 +39,26 @@ export const UrlInput = ({ onAnalyze, loading, compact = false, wordCount, onWor
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="Enter article URL..."
-                    className="url-input"
-                    disabled={loading}
                     required
+                    disabled={loading}
+                    className="url-input"
                 />
                 <button type="submit" className="analyze-button" disabled={loading}>
                     {loading ? 'Analyzing...' : 'Analyze'}
                 </button>
             </form>
 
-            <div className="word-count-control">
-                <label htmlFor="word-count">Number of words:</label>
-                <div className="word-count-inputs">
-                    <input
-                        type="range"
-                        id="word-count-slider"
-                        min="10"
-                        max="100"
-                        step="5"
-                        value={wordCount}
-                        onChange={handleWordCountChange}
-                        disabled={loading}
-                        className="word-count-slider"
-                    />
-                    <input
-                        type="number"
-                        id="word-count"
-                        min="10"
-                        max="100"
-                        value={wordCount}
-                        onChange={handleWordCountChange}
-                        disabled={loading}
-                        className="word-count-number"
-                    />
-                </div>
-            </div>
-
             <div className="sample-links">
                 <p>Or try a sample article:</p>
                 <div className="sample-buttons">
-                    {SAMPLE_ARTICLES.map((sampleUrl, index) => (
+                    {sampleArticles.map((article) => (
                         <button
-                            key={index}
-                            onClick={() => handleSampleClick(sampleUrl)}
-                            className="sample-button"
+                            key={article.url}
+                            onClick={() => handleSampleClick(article.url)}
                             disabled={loading}
+                            className="sample-button"
                         >
-                            Sample {index + 1}
+                            {article.title}
                         </button>
                     ))}
                 </div>

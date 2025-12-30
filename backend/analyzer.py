@@ -36,6 +36,9 @@ class TopicAnalyzer:
         ])
     
     def analyze(self, text: str, max_words: int = 50) -> List[Dict[str, float]]:
+        '''
+        Analyze the text and return the most relevant keywords
+        '''
         if not text or len(text.strip()) < 50:
             return []
         
@@ -88,6 +91,9 @@ class TopicAnalyzer:
             return []
     
     def preprocess_text(self, text: str) -> str:
+        '''
+        Preprocess the text by removing URLs, email addresses, numbers, and extra whitespace
+        '''
         # Convert to lowercase
         text = text.lower()
         

@@ -40,6 +40,10 @@ class AnalyzeResponse(BaseModel):
 
 @app.post("/analyze", response_model=AnalyzeResponse)
 async def analyze_article(request: AnalyzeRequest):
+    '''
+    Analyze an article and return the most relevant keywords
+    '''
+
     try:
         # Fetch article content
         text = fetcher.fetch_article(request.url)
@@ -47,7 +51,7 @@ async def analyze_article(request: AnalyzeRequest):
         if not text:
             raise HTTPException(
                 status_code=400,
-                detail="Could not fetch or extract text from the provided URL"
+                detail="We couldn't access the article at this URL. Please check that the URL is correct and the article is publicly accessible."
             )
         
         # Analyze text and get keywords
@@ -56,7 +60,7 @@ async def analyze_article(request: AnalyzeRequest):
         if not words:
             raise HTTPException(
                 status_code=400,
-                detail="Could not extract meaningful keywords from the article"
+                detail="We couldn't find enough meaningful keywords in this article. The article might be too short or contain mostly common words. Please try a different article with more substantial content."
             )
         
         return AnalyzeResponse(
@@ -70,6 +74,5 @@ async def analyze_article(request: AnalyzeRequest):
     except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail=f"Error processing article: {str(e)}"
+            detail=f"We encountered an unexpected error while analyzing your article. Please try again with a different article. Technical details: {str(e)}"
         )
-

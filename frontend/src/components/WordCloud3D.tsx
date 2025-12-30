@@ -1,12 +1,15 @@
 import { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { OrbitControls, Text } from '@react-three/drei';
+import { Text, OrbitControls } from '@react-three/drei';
 import type { WordData } from '../types';
 import * as THREE from 'three';
 
 interface WordCloudProps {
     words: WordData[];
     pattern?: '3d-random' | 'sphere' | 'helix' | 'cube' | 'cylinder' | 'wave' | 'torus' | 'galaxy' | 'dna';
+    onWordHover?: (word: string | null, weight: number | null) => void;
+    onWordDoubleClick?: (word: string) => void;
+    highlightedWords?: Set<string>;
 }
 
 interface Word3DProps {
@@ -14,42 +17,72 @@ interface Word3DProps {
     weight: number;
     position: [number, number, number];
     color: string;
+    onHover?: (word: string | null, weight: number | null) => void;
+    onDoubleClick?: (word: string) => void;
+    isHighlighted?: boolean;
 }
 
-const Word3D = ({ word, weight, position, color }: Word3DProps) => {
+const Word3D = ({ word, weight, position, color, onHover, onDoubleClick, isHighlighted }: Word3DProps) => {
     const meshRef = useRef<THREE.Mesh>(null);
+    const lastClickTimeRef = useRef<number>(0);
 
     useFrame((state) => {
         if (meshRef.current) {
-            // Gentle floating animation
             meshRef.current.position.y = position[1] + Math.sin(state.clock.elapsedTime + position[0]) * 0.1;
-            // Subtle rotation
             meshRef.current.rotation.y += 0.002;
         }
     });
 
+    const handleClick = (e: any) => {
+        e.stopPropagation();
+
+        const now = Date.now();
+        const timeSinceLastClick = now - lastClickTimeRef.current;
+
+        if (timeSinceLastClick < 400) {
+            // Double click detected (within 400ms)
+            onDoubleClick?.(word);
+            lastClickTimeRef.current = 0; // Reset
+        } else {
+            // First click
+            lastClickTimeRef.current = now;
+        }
+    };
+
     const fontSize = 0.2 + weight * 0.8;
+    const displayColor = isHighlighted ? '#FFD700' : color;
 
     return (
         <Text
             ref={meshRef}
             position={position}
             fontSize={fontSize}
-            color={color}
+            color={displayColor}
             anchorX="center"
             anchorY="middle"
-            outlineWidth={0.02}
-            outlineColor="#000000"
+            outlineWidth={isHighlighted ? 0.05 : 0.02}
+            outlineColor={isHighlighted ? '#FFA500' : '#000000'}
+            onPointerOver={() => onHover?.(word, weight)}
+            onPointerOut={() => onHover?.(null, null)}
+            onClick={handleClick}
         >
             {word}
         </Text>
     );
 };
 
-export const WordCloud3D = ({ words, pattern = '3d-random' }: WordCloudProps) => {
+export const WordCloud3D = ({
+    words,
+    pattern = '3d-random',
+    onWordHover,
+    onWordDoubleClick,
+    highlightedWords = new Set()
+}: WordCloudProps) => {
     // Generate positions based on selected pattern
     const generatePosition = (index: number, total: number): [number, number, number] => {
         switch (pattern) {
+            case '3d-random':
+                return generateRandomPosition(index, total);
             case 'sphere':
                 return generateSpherePosition(index, total);
             case 'helix':
@@ -66,37 +99,35 @@ export const WordCloud3D = ({ words, pattern = '3d-random' }: WordCloudProps) =>
                 return generateGalaxyPosition(index, total);
             case 'dna':
                 return generateDNAPosition(index, total);
-            case '3d-random':
             default:
-                return generateRandomPosition(index);
+                return generateRandomPosition(index, total);
         }
     };
 
-    // Random cloud
-    const generateRandomPosition = (index: number): [number, number, number] => {
-        const seed = index * 12345.6789;
-        const random1 = Math.sin(seed) * 10000;
-        const random2 = Math.sin(seed * 1.1) * 10000;
-        const random3 = Math.sin(seed * 1.2) * 10000;
+    // Random cloud distribution (seeded by index for consistency)
+    const generateRandomPosition = (index: number, total: number): [number, number, number] => {
+        const radius = 5;
+        // Use index as seed for consistent "random" positions
+        const seed1 = Math.sin(index * 12.9898 + 78.233) * 43758.5453;
+        const seed2 = Math.sin(index * 93.9898 + 12.233) * 43758.5453;
+        const seed3 = Math.sin(index * 45.9898 + 34.233) * 43758.5453;
 
-        const x1 = random1 - Math.floor(random1);
-        const x2 = random2 - Math.floor(random2);
-        const x3 = random3 - Math.floor(random3);
-
-        const range = 4;
+        const x = (seed1 - Math.floor(seed1)) * 2 - 1;
+        const y = (seed2 - Math.floor(seed2)) * 2 - 1;
+        const z = (seed3 - Math.floor(seed3)) * 2 - 1;
 
         return [
-            (x1 - 0.5) * range,
-            (x2 - 0.5) * range,
-            (x3 - 0.5) * range,
+            x * radius,
+            y * radius,
+            z * radius,
         ];
     };
 
-    // Sphere
+    // Sphere distribution
     const generateSpherePosition = (index: number, total: number): [number, number, number] => {
         const phi = Math.acos(-1 + (2 * index) / total);
         const theta = Math.sqrt(total * Math.PI) * phi;
-        const radius = 3;
+        const radius = 4;
 
         return [
             radius * Math.cos(theta) * Math.sin(phi),
@@ -105,140 +136,127 @@ export const WordCloud3D = ({ words, pattern = '3d-random' }: WordCloudProps) =>
         ];
     };
 
-    // Helix
+    // Helix/Spiral distribution
     const generateHelixPosition = (index: number, total: number): [number, number, number] => {
+        const t = (index / total) * Math.PI * 4;
+        const radius = 3;
         const height = 6;
-        const radius = 2.5;
-        const turns = 3;
-
-        const t = (index / total) * turns * Math.PI * 2;
-        const y = (index / total) * height - height / 2;
 
         return [
             radius * Math.cos(t),
-            y,
+            (index / total) * height - height / 2,
             radius * Math.sin(t),
         ];
     };
 
-    // Cube
+    // Cube distribution
     const generateCubePosition = (index: number, total: number): [number, number, number] => {
-        const size = 3;
-        const face = Math.floor(index / (total / 6));
-        const localIndex = index % Math.ceil(total / 6);
-        const localTotal = Math.ceil(total / 6);
-
-        const seed1 = localIndex * 9876.54321;
-        const seed2 = localIndex * 5432.1;
-        const r1 = Math.sin(seed1) * 10000;
-        const r2 = Math.sin(seed2) * 10000;
-        const u = (r1 - Math.floor(r1)) - 0.5;
-        const v = (r2 - Math.floor(r2)) - 0.5;
-
-        switch (face) {
-            case 0: return [size, u * size, v * size]; // Right
-            case 1: return [-size, u * size, v * size]; // Left
-            case 2: return [u * size, size, v * size]; // Top
-            case 3: return [u * size, -size, v * size]; // Bottom
-            case 4: return [u * size, v * size, size]; // Front
-            default: return [u * size, v * size, -size]; // Back
-        }
-    };
-
-    // Cylinder
-    const generateCylinderPosition = (index: number, total: number): [number, number, number] => {
-        const height = 6;
-        const radius = 2.5;
-
-        const angle = (index / total) * Math.PI * 2;
-        const y = (index / total) * height - height / 2;
+        const size = 5;
+        const localTotal = Math.ceil(Math.cbrt(total));
+        const x = (index % localTotal) / localTotal;
+        const y = (Math.floor(index / localTotal) % localTotal) / localTotal;
+        const z = Math.floor(index / (localTotal * localTotal)) / localTotal;
 
         return [
-            radius * Math.cos(angle),
-            y,
-            radius * Math.sin(angle),
+            (x - 0.5) * size,
+            (y - 0.5) * size,
+            (z - 0.5) * size,
         ];
     };
 
-    // Wave
-    const generateWavePosition = (index: number, total: number): [number, number, number] => {
-        const width = 6;
-        const depth = 4;
-        const amplitude = 2;
-
-        const x = (index / total) * width - width / 2;
-        const z = ((index % 10) / 10) * depth - depth / 2;
-        const y = Math.sin(x * 0.8) * amplitude;
-
-        return [x, y, z];
-    };
-
-    // Torus (Donut)
-    const generateTorusPosition = (index: number, total: number): [number, number, number] => {
-        const majorRadius = 2.5; // Distance from center to tube center
-        const minorRadius = 1; // Tube radius
-
-        const u = (index / total) * Math.PI * 2; // Angle around the tube
-        const v = ((index * 7) % total / total) * Math.PI * 2; // Angle around the major circle
-
-        const x = (majorRadius + minorRadius * Math.cos(v)) * Math.cos(u);
-        const y = minorRadius * Math.sin(v);
-        const z = (majorRadius + minorRadius * Math.cos(v)) * Math.sin(u);
-
-        return [x, y, z];
-    };
-
-    // Galaxy Spiral
-    const generateGalaxyPosition = (index: number, total: number): [number, number, number] => {
-        const arms = 3; // Number of spiral arms
-        const armIndex = index % arms;
-        const positionInArm = Math.floor(index / arms);
-        const totalInArm = Math.ceil(total / arms);
-
-        const angle = (positionInArm / totalInArm) * Math.PI * 4; // 2 full rotations
-        const armOffset = (armIndex / arms) * Math.PI * 2;
-        const radius = (positionInArm / totalInArm) * 3;
-
-        const x = radius * Math.cos(angle + armOffset);
-        const z = radius * Math.sin(angle + armOffset);
-        const y = (Math.random() - 0.5) * 0.5; // Slight vertical variation
-
-        return [x, y, z];
-    };
-
-    // DNA Double Helix
-    const generateDNAPosition = (index: number, total: number): [number, number, number] => {
+    // Cylinder distribution
+    const generateCylinderPosition = (index: number, total: number): [number, number, number] => {
+        const radius = 3;
         const height = 6;
-        const radius = 1.5;
-        const turns = 2;
+        const theta = (index / total) * Math.PI * 2 * 3;
+        const y = (index / total) * height - height / 2;
 
-        const strand = index % 2; // Which strand (0 or 1)
-        const t = (Math.floor(index / 2) / Math.floor(total / 2)) * turns * Math.PI * 2;
-        const y = (Math.floor(index / 2) / Math.floor(total / 2)) * height - height / 2;
+        return [
+            radius * Math.cos(theta),
+            y,
+            radius * Math.sin(theta),
+        ];
+    };
 
-        // Offset second strand by 180 degrees
+    // Wave distribution
+    const generateWavePosition = (index: number, total: number): [number, number, number] => {
+        const width = 8;
+        const depth = 8;
+        const cols = Math.ceil(Math.sqrt(total));
+        const x = (index % cols) / cols * width - width / 2;
+        const z = Math.floor(index / cols) / cols * depth - depth / 2;
+        const y = Math.sin(x) * Math.cos(z) * 2;
+
+        return [x, y, z];
+    };
+
+    // Torus (donut) distribution
+    const generateTorusPosition = (index: number, total: number): [number, number, number] => {
+        const majorRadius = 4;
+        const minorRadius = 1.5;
+        const u = (index / total) * Math.PI * 2;
+        const v = ((index * 7) % total / total) * Math.PI * 2;
+
+        return [
+            (majorRadius + minorRadius * Math.cos(v)) * Math.cos(u),
+            minorRadius * Math.sin(v),
+            (majorRadius + minorRadius * Math.cos(v)) * Math.sin(u),
+        ];
+    };
+
+    // Galaxy spiral distribution
+    const generateGalaxyPosition = (index: number, total: number): [number, number, number] => {
+        const arms = 3;
+        const armIndex = index % arms;
+        const t = (index / total) * Math.PI * 4;
+        const armOffset = (armIndex / arms) * Math.PI * 2;
+        const radius = 1 + (index / total) * 4;
+
+        return [
+            radius * Math.cos(t + armOffset),
+            (Math.random() - 0.5) * 0.5,
+            radius * Math.sin(t + armOffset),
+        ];
+    };
+
+    // DNA double helix distribution
+    const generateDNAPosition = (index: number, total: number): [number, number, number] => {
+        const t = (index / total) * Math.PI * 6;
+        const radius = 2;
+        const height = 8;
+        const strand = index % 2;
         const offset = strand * Math.PI;
 
-        const x = radius * Math.cos(t + offset);
-        const z = radius * Math.sin(t + offset);
-
-        return [x, y, z];
+        return [
+            radius * Math.cos(t + offset),
+            (index / total) * height - height / 2,
+            radius * Math.sin(t + offset),
+        ];
     };
 
-    // Generate bright vibrant colors based on weight
+    // Color based on weight
     const getColor = (weight: number): string => {
-        const hue = weight * 360;
-        const saturation = 85 + weight * 15;
-        const lightness = 55 + weight * 10;
-        return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+        const colors = [
+            '#FF6B6B', // Red
+            '#4ECDC4', // Teal
+            '#45B7D1', // Blue
+            '#FFA07A', // Light Salmon
+            '#98D8C8', // Mint
+            '#F7DC6F', // Yellow
+            '#BB8FCE', // Purple
+            '#85C1E2', // Sky Blue
+            '#F8B739', // Orange
+        ];
+
+        const index = Math.floor(weight * (colors.length - 1));
+        return colors[index];
     };
 
     return (
-        <div style={{ width: '100%', height: '600px' }}>
-            <Canvas camera={{ position: [0, 0, 8], fov: 60 }}>
+        <div style={{ width: '100%', height: '600px', background: 'transparent' }}>
+            <Canvas camera={{ position: [0, 0, 10], fov: 75 }}>
                 <ambientLight intensity={0.5} />
-                <pointLight position={[10, 10, 10]} intensity={1} />
-                <pointLight position={[-10, -10, -10]} intensity={0.5} />
+                <pointLight position={[10, 10, 10]} />
 
                 {words.map((wordData, index) => (
                     <Word3D
@@ -247,6 +265,9 @@ export const WordCloud3D = ({ words, pattern = '3d-random' }: WordCloudProps) =>
                         weight={wordData.weight}
                         position={generatePosition(index, words.length)}
                         color={getColor(wordData.weight)}
+                        onHover={onWordHover}
+                        onDoubleClick={onWordDoubleClick}
+                        isHighlighted={highlightedWords.has(wordData.word)}
                     />
                 ))}
 
@@ -259,7 +280,7 @@ export const WordCloud3D = ({ words, pattern = '3d-random' }: WordCloudProps) =>
                     mouseButtons={{
                         LEFT: THREE.MOUSE.ROTATE,
                         MIDDLE: THREE.MOUSE.DOLLY,
-                        RIGHT: THREE.MOUSE.PAN
+                        RIGHT: THREE.MOUSE.PAN,
                     }}
                 />
             </Canvas>
