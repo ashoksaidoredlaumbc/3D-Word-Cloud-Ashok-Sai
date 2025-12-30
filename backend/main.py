@@ -51,7 +51,7 @@ async def analyze_article(request: AnalyzeRequest):
         if not text:
             raise HTTPException(
                 status_code=400,
-                detail="We couldn't access the article at this URL. Please check that the URL is correct and the article is publicly accessible."
+                detail="Unable to access the article at this URL. Please check that the URL is correct and the article is publicly accessible."
             )
         
         # Analyze text and get keywords
@@ -60,7 +60,7 @@ async def analyze_article(request: AnalyzeRequest):
         if not words:
             raise HTTPException(
                 status_code=400,
-                detail="We couldn't find enough meaningful keywords in this article. The article might be too short or contain mostly common words. Please try a different article with more substantial content."
+                detail="Unable to find enough meaningful keywords in this article. The article might be too short or contain mostly common words. Please try a different article with more substantial content."
             )
         
         return AnalyzeResponse(
@@ -74,5 +74,5 @@ async def analyze_article(request: AnalyzeRequest):
     except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail=f"We encountered an unexpected error while analyzing your article. Please try again with a different article. Technical details: {str(e)}"
+            detail=f"Unable to analyze the article. Please try again with a different article. Technical details: {str(e)}"
         )

@@ -76,7 +76,6 @@ body {
     color: #333;
 }
 
-/* Results Container - Black/White Theme */
 .results-container {
     background: #000000;
     border-radius: 20px;
@@ -110,7 +109,6 @@ body {
     font-weight: 600;
 }
 
-/* Controls Row - Pattern Selector and Word Filter Side by Side */
 .controls-row {
     display: flex;
     gap: 3rem;
@@ -166,7 +164,6 @@ body {
     color: #00E5FF;
 }
 
-/* Word Filter - Simple, No Box */
 .word-filter {
     display: flex;
     align-items: center;

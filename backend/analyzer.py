@@ -87,7 +87,7 @@ class TopicAnalyzer:
             return top_words
             
         except Exception as e:
-            print(f"Error analyzing text: {e}")
+            print(f"Error while analyzing text: {e}")
             return []
     
     def preprocess_text(self, text: str) -> str:

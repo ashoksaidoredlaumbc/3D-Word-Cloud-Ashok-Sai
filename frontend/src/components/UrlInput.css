@@ -9,7 +9,6 @@
     transition: all 0.3s ease;
 }
 
-/* In split layout, remove max-width and center margins */
 .app.split-layout .url-input-container {
     max-width: none;
     margin: 1;
@@ -97,7 +96,6 @@ h1 {
     cursor: pointer;
 }
 
-/* Webkit (Chrome, Safari, Edge) - Track */
 .word-count-slider::-webkit-slider-runnable-track {
     height: 6px;
     border-radius: 5px;
@@ -115,7 +113,6 @@ h1 {
     margin-top: -6px;
 }
 
-/* Firefox - Track */
 .word-count-slider::-moz-range-track {
     height: 6px;
     border-radius: 5px;
@@ -131,7 +128,6 @@ h1 {
     border: 2px solid #ffffff;
 }
 
-/* Firefox - Progress (filled portion) */
 .word-count-slider::-moz-range-progress {
     height: 6px;
     border-radius: 5px;

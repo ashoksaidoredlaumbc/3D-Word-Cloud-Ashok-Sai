@@ -37,10 +37,10 @@ class ArticleFetcher:
             return text if text else None
             
         except requests.RequestException as e:
-            print(f"Error fetching URL: {e}")
+            print(f"Error while fetching URL: {e}")
             return None
         except Exception as e:
-            print(f"Error processing article: {e}")
+            print(f"Error while processing article: {e}")
             return None
     
     def extract_text(self, soup: BeautifulSoup) -> str:
@@ -75,7 +75,7 @@ class ArticleFetcher:
                 if text_content:
                     break
         
-        # Fallback: get all paragraphs if no article container found
+        # Get all paragraphs if no article container found
         if not text_content:
             paragraphs = soup.find_all('p')
             text_content = [p.get_text().strip() for p in paragraphs if p.get_text().strip()]

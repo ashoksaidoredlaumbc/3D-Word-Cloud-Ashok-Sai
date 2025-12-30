@@ -11,7 +11,7 @@ type Pattern = '3d-random' | 'sphere' | 'helix' | 'cube' | 'cylinder' | 'wave' |
 type CacheKey = string;
 type Cache = Map<CacheKey, AnalyzeResponse>;
 
-// Simple word similarity function
+// Function for finding similar words
 const findSimilarWords = (targetWord: string, allWords: string[]): string[] => {
     const target = targetWord.toLowerCase();
     return allWords.filter(word => {
@@ -56,7 +56,7 @@ function App() {
             setIsFromCache(true);
             setError(null);
             setDisplayCount(50);
-            setHighlightedWords(new Set()); // Clear highlights on new analysis
+            setHighlightedWords(new Set());
             return;
         }
 
@@ -93,10 +93,10 @@ function App() {
         const newHighlighted = new Set<string>();
 
         if (highlightedWords.has(word)) {
-            // If already highlighted, clear all
+            // Clear highlights on double click
             setHighlightedWords(new Set());
         } else {
-            // Highlight clicked word and similar words
+            // Add clicked word and similar words to highlights
             newHighlighted.add(word);
             similar.forEach(w => newHighlighted.add(w));
             setHighlightedWords(newHighlighted);

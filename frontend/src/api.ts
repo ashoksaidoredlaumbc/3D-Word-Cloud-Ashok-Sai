@@ -13,7 +13,7 @@ export const analyzeArticle = async (url: string, maxWords: number = 50): Promis
         });
 
         if (!response.ok) {
-            // Try to get error details from response
+            
             try {
                 const error = await response.json();
 
@@ -23,14 +23,14 @@ export const analyzeArticle = async (url: string, maxWords: number = 50): Promis
                 } else if (response.status === 404) {
                     throw new Error('The article could not be found at the provided URL. Please verify the URL is correct.');
                 } else if (response.status === 500) {
-                    throw new Error('We encountered an issue while processing your article. This might be due to the article format or content. Please try a different article.');
+                    throw new Error('Encountered an issue while processing your article. This might be due to the article format or content. Please try a different article.');
                 } else {
                     throw new Error(error.detail || 'Unable to analyze the article. Please try again or use a different URL.');
                 }
             } catch (jsonError) {
                 // If JSON parsing fails, provide generic but helpful message
                 if (response.status >= 500) {
-                    throw new Error('Our server is experiencing issues. Please try again in a moment.');
+                    throw new Error('Server is experiencing issues. Please try again in a moment.');
                 } else {
                     throw new Error('Unable to process your request. Please check the article URL and try again.');
                 }
@@ -41,7 +41,7 @@ export const analyzeArticle = async (url: string, maxWords: number = 50): Promis
 
         // Validate response data
         if (!data.words || !Array.isArray(data.words)) {
-            throw new Error('We received an unexpected response from the server. Please try analyzing the article again.');
+            throw new Error('Received an unexpected response from the server. Please try analyzing the article again.');
         }
 
         if (data.words.length === 0) {
@@ -50,11 +50,11 @@ export const analyzeArticle = async (url: string, maxWords: number = 50): Promis
 
         return data;
     } catch (err) {
-        // Handle network errors with user-friendly message
+        // Handle network errors
         if (err instanceof TypeError && err.message.includes('fetch')) {
             throw new Error('Unable to connect to the analysis service. Please check your internet connection and ensure the backend server is running.');
         }
-        // Re-throw other errors (they already have user-friendly messages)
+        // Re-throw other errors
         throw err;
     }
 };

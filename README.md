@@ -12,9 +12,21 @@ Paste in any article URL, and the app will:
 
 Double-click any word to highlight similar words. The app also caches results, so if you analyze the same URL twice, it loads instantly.
 
+## Prerequisites
+
+Before running the setup script, make sure you have these installed:
+
+**Python 3.8 or higher**
+- Check: `python3 --version`
+- Install: https://www.python.org/downloads/
+
+**Node.js 18 or higher**
+- Check: `node --version`
+- Install: https://nodejs.org/
+
 ## Quick Start
 
-Make sure you have Python 3.8+ and Node.js 18+ installed, then run:
+Once you have Python and Node.js installed, run:
 
 ```bash
 chmod +x setup.sh
